@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Statistik Lebar Bahu</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- Header Section -->
+        <header class="glass-effect rounded-3xl p-8 mb-8 animate-slide-in shadow-2xl">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-chart-line text-indigo-600 mr-3"></i>
+                        Dashboard Statistik Lebar Bahu
+                    </h1>
+                    <p class="text-gray-600">Sistem Pendataan dan Analisis Statistik Siswa</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="app.exportData()" class="btn-hover bg-green-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg">
+                        <i class="fas fa-download mr-2"></i>Export
+                    </button>
+                    <button onclick="document.getElementById('importFile').click()" class="btn-hover bg-blue-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg">
+                        <i class="fas fa-upload mr-2"></i>Import
+                    </button>
+                    <input type="file" id="importFile" class="hidden" accept=".json" onchange="app.importData(this)">
+                </div>
+            </div>
+        </header>
+
+        <!-- Form Input Section -->
+        <section class="glass-effect rounded-3xl p-8 mb-8 animate-slide-in shadow-xl">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fas fa-user-plus text-indigo-600 mr-3"></i>
+                Tambah/Edit Data Siswa
+            </h2>
+            <form id="studentForm" class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                <input type="hidden" id="editIndex" value="-1">
+                
+                <!-- Nomor Absen -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-gray-700">Nomor Absen</label>
+                    <input type="number" id="absen" required class="input-animate w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none" placeholder="Contoh: 1">
+                </div>
+                
+                <!-- Nama Lengkap -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-gray-700">Nama Lengkap</label>
+                    <input type="text" id="nama" required class="input-animate w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none" placeholder="Nama siswa">
+                </div>
+                
+                <!-- Kelas -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-gray-700">Kelas</label>
+                    <input type="text" id="kelas" required class="input-animate w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none" placeholder="Contoh: X TJKT 1">
+                </div>
+                
+                <!-- JENIS KELAMIN - BARU -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-gray-700">Jenis Kelamin</label>
+                    <select id="jenisKelamin" required class="input-animate w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none bg-white">
+                        <option value="">Pilih</option>
+                        <option value="L">Laki-laki (L)</option>
+                        <option value="P">Perempuan (P)</option>
+                    </select>
+                </div>
+                
+                <!-- Lebar Bahu -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-gray-700">Lebar Bahu (cm)</label>
+                    <input type="number" id="lebarBahu" step="0.1" required class="input-animate w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none" placeholder="Contoh: 45.5">
+                </div>
+                
+                <!-- Tombol Simpan & Reset -->
+                <div class="flex items-end gap-2">
+                    <button type="submit" id="submitBtn" class="btn-hover flex-1 bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-indigo-700">
+                        <i class="fas fa-save mr-2"></i>Simpan
+                    </button>
+                    <button type="button" onclick="app.resetForm()" class="btn-hover bg-gray-500 text-white px-4 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-600">
+                        <i class="fas fa-undo"></i>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Statistics Cards Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" id="statisticsSection">
+            <!-- Mean Card -->
+            <article class="stat-card glass-effect rounded-2xl p-6 shadow-xl bg-gradient-to-br from-blue-50 to-blue-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Mean (Rata-rata)</h3>
+                    <i class="fas fa-calculator text-3xl text-blue-600"></i>
+                </div>
+                <div class="text-3xl font-bold text-blue-600 mb-2" id="meanValue">0 cm</div>
+                <div class="formula-box p-3 rounded-lg text-sm text-gray-700">
+                    <strong>Rumus:</strong> Σx / n<br>
+                    <span id="meanFormula">Jumlah data / Banyak data</span>
+                </div>
+            </article>
+
+            <!-- Median Card -->
+            <article class="stat-card glass-effect rounded-2xl p-6 shadow-xl bg-gradient-to-br from-green-50 to-green-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Median (Nilai Tengah)</h3>
+                    <i class="fas fa-sort-amount-down text-3xl text-green-600"></i>
+                </div>
+                <div class="text-3xl font-bold text-green-600 mb-2" id="medianValue">0 cm</div>
+                <div class="formula-box p-3 rounded-lg text-sm text-gray-700">
+                    <strong>Rumus:</strong> Nilai tengah data terurut<br>
+                    <span id="medianFormula">Data ke-(n+1)/2</span>
+                </div>
+            </article>
+
+            <!-- Modus Card -->
+            <article class="stat-card glass-effect rounded-2xl p-6 shadow-xl bg-gradient-to-br from-purple-50 to-purple-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Modus (Nilai Terbanyak)</h3>
+                    <i class="fas fa-layer-group text-3xl text-purple-600"></i>
+                </div>
+                <div class="text-3xl font-bold text-purple-600 mb-2" id="modusValue">0 cm</div>
+                <div class="formula-box p-3 rounded-lg text-sm text-gray-700">
+                    <strong>Rumus:</strong> Nilai dengan frekuensi tertinggi<br>
+                    <span id="modusFormula">Data yang paling sering muncul</span>
+                </div>
+            </article>
+        </section>
+
+        <!-- Charts Section -->
+<section class="glass-effect rounded-3xl p-8 mb-8 shadow-xl">
+    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+        <i class="fas fa-chart-bar text-indigo-600 mr-3"></i>
+        Visualisasi Statistik Bahu
+    </h2>
+    
+    <!-- Chart Laki-laki (Atas) -->
+    <div class="mb-8">
+        <h3 class="text-lg font-bold text-blue-700 mb-4 flex items-center">
+            <i class="fas fa-male mr-2"></i> Laki-laki
+        </h3>
+        <div class="bg-white p-4 rounded-2xl shadow-inner">
+            <canvas id="barChartMale"></canvas>
+        </div>
+    </div>
+    
+    <!-- Chart Perempuan (Bawah) -->
+    <div class="mb-8">
+        <h3 class="text-lg font-bold text-pink-600 mb-4 flex items-center">
+            <i class="fas fa-female mr-2"></i> Perempuan
+        </h3>
+        <div class="bg-white p-4 rounded-2xl shadow-inner">
+            <canvas id="barChartFemale"></canvas>
+        </div>
+    </div>
+    
+    <!-- Chart Distribusi (Pie) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+        <div class="bg-white p-4 rounded-2xl shadow-inner">
+            <canvas id="pieChartMale"></canvas>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-inner">
+            <canvas id="pieChartFemale"></canvas>
+        </div>
+    </div>
+</section>
+
+        <!-- Data Table Section -->
+        <section class="glass-effect rounded-3xl p-8 shadow-xl">
+            <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-list text-indigo-600 mr-3"></i>
+                    Daftar Ukuran Bahu Siswa
+                </h2>
+                <div class="flex gap-2">
+                    <input type="text" id="searchInput" onkeyup="app.searchData()" placeholder="Cari nama..." class="px-4 py-2 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none">
+                    <button onclick="app.clearAllData()" class="btn-hover bg-red-500 text-white px-4 py-2 rounded-xl font-semibold shadow-lg hover:bg-red-600">
+                        <i class="fas fa-trash-alt mr-2"></i>Hapus Semua
+                    </button>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto rounded-2xl shadow-lg">
+                <table class="w-full bg-white">
+                    <thead class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+                        <tr>
+                            <th class="px-6 py-4 text-left font-semibold">No</th>
+                            <th class="px-6 py-4 text-left font-semibold">Absen</th>
+                            <th class="px-6 py-4 text-left font-semibold">Nama</th>
+                            <th class="px-6 py-4 text-left font-semibold">Kelas</th>
+                            <th class="px-6 py-4 text-center font-semibold">JK</th>
+                            <th class="px-6 py-4 text-left font-semibold">Lebar Bahu (cm)</th>
+                            <th class="px-6 py-4 text-center font-semibold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable" class="divide-y divide-gray-200">
+                        <!-- Data diisi oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="emptyState" class="hidden text-center py-12 text-gray-500">
+                <i class="fas fa-inbox text-6xl mb-4 text-gray-300"></i>
+                <p class="text-lg">Belum ada data siswa. Silakan tambah data baru!</p>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-white mt-8 pb-4">
+            <p>&copy; EMTEKA SANGAT MENGASYIKAN -Totti.</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="data-manager.js"></script>
+    <script src="statistics.js"></script>
+    <script src="charts.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
